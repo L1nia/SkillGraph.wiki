@@ -1,1 +1,0 @@
-[Releases](https://github.com/L1nia/SkillGraph/releases)
