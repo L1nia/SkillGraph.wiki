@@ -1,222 +1,237 @@
-# SkillGraph — контекст следующих версий
+**English** | [[Русский|ROADMAP-ru]]
 
-## Подключение AI-клиентов
+# SkillGraph — roadmap and next-version context
 
-Интеграция не должна быть жёстко привязана к Cursor. MCP-сервер остаётся
-провайдер-независимым ядром, а установка конкретного клиента оформляется как
-отдельный адаптер конфигурации.
+## AI client connections
 
-Планируемые адаптеры:
+Integration must not be tightly coupled to Cursor. The MCP server remains a
+provider-neutral core, while configuration for each client is implemented as a
+separate adapter.
 
-- Codex — базовое подключение и write-инструменты реализованы;
+Planned adapters:
+
+- Codex — the basic connection and write tools are implemented;
 - Cursor;
-- Claude Desktop и Claude Code;
-- VS Code / GitHub Copilot при наличии MCP-поддержки;
-- другие локальные и удалённые MCP-клиенты;
-- ручная выдача готовой конфигурации для неизвестного клиента.
+- Claude Desktop and Claude Code;
+- VS Code / GitHub Copilot when MCP support is available;
+- other local and remote MCP clients;
+- manual generation of a ready-to-use configuration for an unknown client.
 
-Интерфейс приложения в будущем должен показывать список клиентов, статус
-подключения, путь к их конфигурации и результат тестового вызова
-`resolve_task_context`. Добавление нового клиента не должно менять формат
-реестра, графа или скиллов.
+In the future, the application should display the list of clients, their
+connection status, configuration path, and the result of a test
+`resolve_task_context` call. Adding a new client must not change the registry,
+graph, or skill formats.
 
-## Удалённые репозитории
+## Remote registries
 
-В 0.8 доступны два read-адаптера: GitHub/GitLab и произвольный HTTPS-сервер,
-который возвращает реестр SkillGraph, массив скиллов, `items` с Markdown в
-поле `content` либо одиночный Markdown. Репозиторий не клонируется, а токены
-используются только для одного запроса и не записываются в реестр. Подробности
-находятся в `REMOTE-SOURCES.md`.
+Version 0.8 provides two read adapters: GitHub/GitLab and an arbitrary HTTPS
+server returning a SkillGraph registry, an array of skills, `items` with
+Markdown in the `content` field, or a single Markdown document. A repository is
+not cloned, and tokens are used for one request only and are never stored in the
+registry. See `REMOTE-SOURCES.md` in the main repository for details.
 
-Следующие шаги для удалённых источников:
+Next steps for remote sources:
 
-1. предварительный просмотр изменений до применения;
-2. явная стратегия конфликтов: оставить локальный, принять удалённый или
-   создать новую версию;
-3. ETag/commit-based обновление только изменившихся документов;
-4. безопасное хранение учётных данных через Windows Credential Manager;
-5. OAuth для GitHub/GitLab и серверов с поддержкой OpenID Connect;
-6. push-адаптер только после отдельного разрешения пользователя;
-7. MongoDB/CouchDB-адаптеры через тот же контракт источника.
+1. preview changes before applying them;
+2. provide an explicit conflict strategy: keep local, accept remote, or create
+   a new version;
+3. use ETag- or commit-based updates to fetch only changed documents;
+4. store credentials securely through Windows Credential Manager;
+5. support OAuth for GitHub/GitLab and OpenID Connect-compatible servers;
+6. add a push adapter only after receiving separate user permission;
+7. provide MongoDB/CouchDB adapters through the same source contract.
 
-## Агентно-ориентированная среда
+## Agent-oriented environment
 
-Цель — дать каждому агенту собственную роль и набор скиллов, не создавая
-копии скиллов и не привязывая ядро к конкретной нейросети. Агент хранит ссылки
-на общий реестр, а SkillGraph строит для него разрешённый контекст задачи.
+The goal is to give each agent its own role and skill set without duplicating
+skills or coupling the core to a specific model. An agent stores references to
+the shared registry, and SkillGraph builds the allowed task context for it.
 
-### Реализовано в 0.9
+### Implemented in 0.9
 
-- коллекция `agents` в `registry-v2` с безопасной миграцией существующего реестра;
-- профиль агента: имя, роль, провайдер, цвет, статус, описание и разрешения;
-- корневые скиллы агента как ссылки на общий реестр в режиме `follow-registry`;
-- ручное назначение скиллов через диалог и drag-and-drop из навигатора;
-- назначение агентов проектам без копирования скиллов;
-- отдельный раздел «Агенты» с режимами «Профили» и «Маршрут»;
-- горизонтальные дорожки проекта от задачи к результату с разрешённой цепочкой каждого агента.
+- an `agents` collection in `registry-v2` with safe migration of existing
+  registries;
+- agent profiles with name, role, provider, color, status, description, and
+  permissions;
+- agent root skills as references to the shared registry in `follow-registry`
+  mode;
+- manual skill assignment through a dialog and drag-and-drop from the
+  navigator;
+- agent assignment to projects without copying skills;
+- a dedicated **Agents** section with **Profiles** and **Route** modes;
+- horizontal project lanes from task to result, with each agent's allowed skill
+  chain.
 
-Автоматическая маршрутизация текста задачи, MCP-инструмент
-`resolve_agent_context`, handoff и аудит реализованы ниже как продолжение 0.9.
+Automatic task-text routing, the `resolve_agent_context` MCP tool, handoff, and
+auditing were implemented as the next part of the 0.9 work.
 
-### Реализовано в продолжении 0.9 (пункты 6–10)
+### Implemented in the 0.9 continuation (items 6–10)
 
-- `resolve_agent_context`: объединяет корни проекта и агента, проверяет назначение,
-  право чтения и политику доверия к удалённым источникам;
-- рекомендательный роутер задач: оценивает роль, ключевые слова, приоритет и
-  релевантность скиллов, показывает уверенность и объяснение, но не запускает агента;
-- сущность `handoff` и интерфейс передачи задачи, результата, открытых вопросов и
-  списка использованных скиллов между назначенными агентами;
-- локальные ограничения: права агента, проектная allowlist через назначения и
-  блокировка недоверенных удалённых скиллов по умолчанию;
-- локальный журнал аудита с агентом, проектом, действием, скиллами, длительностью
-  разрешения и размером контекста;
-- MCP-инструменты `route_agent_task`, `create_agent_handoff`, `list_agent_audit` и
+- `resolve_agent_context` combines project and agent roots and validates the
+  assignment, read permission, and remote-source trust policy;
+- a recommendation-only task router evaluates role, keywords, priority, and
+  skill relevance, shows confidence and an explanation, but does not launch an
+  agent;
+- a `handoff` entity and UI for transferring the task, result, open questions,
+  and used skills between assigned agents;
+- local restrictions: agent permissions, a project allowlist derived from
+  assignments, and blocking untrusted remote skills by default;
+- a local audit log containing the agent, project, action, skills, context
+  resolution duration, and context size;
+- MCP tools `route_agent_task`, `create_agent_handoff`, `list_agent_audit`, and
   `record_agent_outcome`.
 
-### Реализовано в продолжении 0.9 (пункты 11–12)
+### Implemented in the 0.9 continuation (items 11–12)
 
-- единый runtime-контракт для Codex, Cursor, Claude, Copilot, локальных и других
-  клиентов без изменения модели агента, проекта или скилла;
-- матрица capabilities с read-only по умолчанию и отдельной проверкой разрешений
-  агента перед write-операциями;
-- экран «Runtime» и MCP-инструмент `list_agent_runtimes` для просмотра адаптеров;
-- экран «Оценка» для локального сравнения выполнения задачи с цепочкой SkillGraph
-  и без неё по успешности, полезности и длительности;
-- MCP-инструменты `record_agent_evaluation` и `list_agent_evaluations`;
-- записи оценки не требуют сохранять исходный пользовательский промпт.
+- one runtime contract for Codex, Cursor, Claude, Copilot, local, and other
+  clients without changing the agent, project, or skill model;
+- a capability matrix that is read-only by default and checks agent permissions
+  separately before write operations;
+- a **Runtime** screen and the `list_agent_runtimes` MCP tool for viewing
+  adapters;
+- an **Evaluation** screen for local comparison of task execution with and
+  without a SkillGraph chain by success, usefulness, and duration;
+- MCP tools `record_agent_evaluation` and `list_agent_evaluations`;
+- evaluation records do not require storage of the original user prompt.
 
-Следующий уровень развития: capability-токены для каждого AI-клиента,
-подтверждения опасных write-вызовов на стороне клиента, параллельные ветки
-handoff и автоматизированный прогон воспроизводимых наборов задач.
+The next level of development includes capability tokens for each AI client,
+client-side confirmation for dangerous write calls, parallel handoff branches,
+and automated execution of reproducible task suites.
 
-### Уточнение runtime и аудита в 1.0
+### Runtime and audit refinements in 1.0
 
-- подключения всех поддерживаемых клиентов получают идентификатор вызывающего
-  провайдера через `--client-provider`;
-- `agent.provider` проверяется перед `resolve_agent_context` и
-  `record_agent_outcome`: Codex не может выполнить профиль Cursor и наоборот;
-- Task Manager работает через любой провайдер из собственного профиля и создаёт
-  межпровайдерные планы и handoff без привязки к Codex;
-- `list_agent_handoffs` служит очередью входящих передач для целевого runtime;
-- разрешение контекста целевым runtime автоматически принимает pending-handoff,
-  а запись результата автоматически завершает его;
-- аудит маршрутизации, контекста, handoff и результата создаётся MCP автоматически
-  и хранит назначенный, вызывающий и фактический провайдер;
-- подключение MCP не считается запуском внешнего приложения: Cursor выполняет
-  задачу только когда сам Cursor обращается к своей очереди и контексту.
+- all supported client connections receive the calling-provider identifier via
+  `--client-provider`;
+- `agent.provider` is checked before `resolve_agent_context` and
+  `record_agent_outcome`: Codex cannot execute a Cursor profile and vice versa;
+- Task Manager runs through any provider assigned in its own profile and creates
+  cross-provider plans and handoffs without being coupled to Codex;
+- `list_agent_handoffs` acts as the incoming queue for a target runtime;
+- resolving the target runtime context automatically accepts a pending handoff,
+  while recording an outcome completes it automatically;
+- the routing, context, handoff, and result audit is created automatically by
+  MCP and stores the assigned, calling, and actual provider;
+- connecting MCP is not treated as launching an external application: Cursor
+  executes a task only when Cursor itself requests its queue and context.
 
-### Реализовано: гибридные автономные запуски (версия остаётся 1.0)
+### Implemented: hybrid autonomous runs (version remains 1.0)
 
-- Task Manager любого провайдера создаёт сохраняемый запуск и план зависимых подзадач;
-- Codex, Cursor, Claude, Copilot, local и custom регистрируют отдельные runtime-сессии, получают только задачи
-  своего провайдера и подтверждают их lease-токеном;
-- параллельные read/review-этапы разрешены, а запись в один проект защищена
-  единственным project-write lease;
-- вкладка «Исполнение» показывает горизонтальный swimlane-граф по агентам,
-  зависимости, прогресс, текущий этап и состояние подключённых runtime;
-- поддержаны пауза, продолжение, отмена, повтор после ошибки и безопасное
-  возвращение задачи в очередь после истечения lease;
-- очередь, результаты и артефакты восстанавливаются после перезапуска desktop и
-  MCP; проект с незавершённым запуском нельзя удалить;
-- desktop и MCP используют общий межпроцессный lock и ревизию реестра, чтобы не
-  перезаписывать более свежие изменения друг друга.
+- a Task Manager from any provider creates a persistent run and a plan of
+  dependent subtasks;
+- Codex, Cursor, Claude, Copilot, local, and custom providers register separate
+  runtime sessions, receive only tasks for their provider, and claim them with a
+  lease token;
+- parallel read/review stages are allowed, while writes to one project are
+  protected by a single project-write lease;
+- the **Execution** tab displays a horizontal agent swimlane graph,
+  dependencies, progress, the current stage, and connected runtime state;
+- pause, resume, cancellation, retry after failure, and safe requeue after lease
+  expiration are supported;
+- the queue, results, and artifacts are restored after desktop and MCP restarts;
+  a project with an unfinished run cannot be deleted;
+- desktop and MCP use a shared inter-process lock and registry revision to avoid
+  overwriting each other's newer changes.
 
-Следующий шаг: отдельный worker-loop/команда активации для Codex и Cursor,
-настраиваемые политики подтверждения write-задач и управление лимитами очереди
-из интерфейса.
+The next step is a dedicated worker loop or activation command for Codex and
+Cursor, configurable confirmation policies for write tasks, and queue-limit
+management from the UI.
 
-### Этап 1. Модель агентов
+### Stage 1. Agent model
 
-- добавить коллекцию `agents` в `registry-v2`;
-- поля агента: стабильный `id`, отображаемое имя, роль, провайдер, описание,
-  статус и список корневых скиллов;
-- хранить назначения как ссылки на ID скиллов с режимом `follow-registry`;
-- разрешить одному скиллу обслуживать несколько агентов без копирования;
-- подготовить миграцию, которая оставляет существующие реестры валидными.
+- add an `agents` collection to `registry-v2`;
+- define stable `id`, display name, role, provider, description, status, and
+  root-skill list fields;
+- store assignments as skill ID references in `follow-registry` mode;
+- allow one skill to serve multiple agents without copying it;
+- provide a migration that keeps existing registries valid.
 
-Критерий готовности: агент создаётся и удаляется без изменения скиллов, а
-обновление версии скилла автоматически видно всем назначенным агентам.
+Definition of done: an agent can be created and deleted without changing
+skills, and a skill version update is automatically visible to every assigned
+agent.
 
-### Этап 2. Интерфейс рабочих областей агентов
+### Stage 2. Agent workspace UI
 
-- отдельный раздел «Агенты» в навигаторе;
-- карточка агента с ролью, назначенными корневыми скиллами и разрешённой
-  цепочкой зависимостей;
-- drag-and-drop скилла на агента и между агентами;
-- фильтры «доступно агенту», «общее» и «конфликтует»;
-- визуальная маркировка узлов графа цветом агента без дублирования узлов;
-- массовое назначение и снятие назначений с подтверждением.
+- add a dedicated **Agents** section to the navigator;
+- show an agent card with its role, assigned root skills, and allowed dependency
+  chain;
+- support drag-and-drop of a skill onto an agent and between agents;
+- provide **available to agent**, **shared**, and **conflicting** filters;
+- color graph nodes by agent without duplicating nodes;
+- support bulk assignment and unassignment with confirmation.
 
-Критерий готовности: пользователь понимает, какие инструкции получит каждый
-агент, до подключения AI-клиента.
+Definition of done: before connecting an AI client, a user can understand which
+instructions each agent will receive.
 
-### Этап 3. Разрешение агентного контекста
+### Stage 3. Agent context resolution
 
-- новый MCP-инструмент `resolve_agent_context`;
-- вход: `agentId`, задача, проект и активные файлы;
-- порядок: скиллы проекта → скиллы агента → зависимости → рекомендации;
-- обнаружение конфликтующих правил, циклов и недоступных версий;
-- лимит контекста и краткие summaries для цепочек, которые не помещаются;
-- результат должен содержать `requiredOrder`, причины выбора и полный текст
-  только действительно нужных скиллов.
+- add a `resolve_agent_context` MCP tool;
+- accept agent ID, task, project, and active files as input;
+- order context as project skills → agent skills → dependencies →
+  recommendations;
+- detect conflicting rules, cycles, and unavailable versions;
+- enforce a context limit and produce short summaries for chains that do not
+  fit;
+- return `requiredOrder`, selection reasons, and full text only for genuinely
+  required skills.
 
-Критерий готовности: одинаковый запрос для разных агентов возвращает разные,
-объяснимые и воспроизводимые цепочки.
+Definition of done: the same request for different agents produces different,
+explainable, and reproducible chains.
 
-### Этап 4. Маршрутизация задач
+### Stage 4. Task routing
 
-- правила соответствия задачи агенту по тегам, роли и графу скиллов;
-- режим рекомендации без автоматического запуска;
-- оценка уверенности и объяснение выбора агента;
-- ручное переопределение пользователем;
-- fallback-агент и запрет маршрутизации при нерешённом конфликте.
+- match tasks to agents by tags, role, and skill graph;
+- provide recommendation mode without automatic launch;
+- show confidence and explain why an agent was selected;
+- allow a manual user override;
+- provide a fallback agent and block routing while conflicts remain unresolved.
 
-Критерий готовности: SkillGraph предлагает исполнителя, но не запускает агента
-и не передаёт данные без явной настройки пользователя.
+Definition of done: SkillGraph recommends an executor but does not launch an
+agent or transmit data without explicit user configuration.
 
-### Этап 5. Совместная работа и передача контекста
+### Stage 5. Collaboration and context handoff
 
-- сущность `handoff`: исходный агент, целевой агент, задача, результат,
-  открытые вопросы и использованные скиллы;
-- граф последовательных и параллельных этапов;
-- защита от циклической передачи задач;
-- общий журнал решений и ссылок на артефакты;
-- повторное продолжение задачи другим провайдером без копирования реестра.
+- define a `handoff` containing source agent, target agent, task, result, open
+  questions, and used skills;
+- represent sequential and parallel stages as a graph;
+- prevent cyclic task transfers;
+- maintain a shared decision log and artifact references;
+- allow another provider to continue a task without copying the registry.
 
-Критерий готовности: другой агент продолжает работу, видя только разрешённый
-контекст, проверяемую историю и актуальные версии скиллов.
+Definition of done: another agent can continue the work with only the allowed
+context, a verifiable history, and current skill versions.
 
-### Этап 6. Разрешения и безопасность
+### Stage 6. Permissions and security
 
-- отдельные права агента на чтение, создание, изменение, связи и удаление;
-- read-only по умолчанию для удалённых реестров;
-- подтверждение опасных MCP-инструментов на стороне AI-клиента;
-- allowlist проектов, источников и типов данных для каждого агента;
-- аудит всех изменений с указанием агента, клиента и источника;
-- защита от инструкций, полученных из недоверенного удалённого скилла.
+- give agents separate read, create, modify, link, and delete permissions;
+- keep remote registries read-only by default;
+- confirm dangerous MCP tools on the AI-client side;
+- define project, source, and data-type allowlists for each agent;
+- audit every change with agent, client, and source information;
+- protect against instructions received from an untrusted remote skill.
 
-Критерий готовности: назначение скилла не расширяет права агента автоматически.
+Definition of done: assigning a skill never expands agent permissions
+automatically.
 
-### Этап 7. Наблюдаемость и оценка качества
+### Stage 7. Observability and quality evaluation
 
-- журнал: какой агент, проект и набор скиллов использовались;
-- длительность разрешения контекста и размер переданных инструкций;
-- успешность задачи и ручная оценка полезности скилла;
-- обнаружение неиспользуемых, дублирующих и конфликтующих скиллов;
-- сравнение результатов с цепочкой и без неё без сохранения чувствительных
-  пользовательских запросов по умолчанию.
+- log which agent, project, and skill set were used;
+- record context-resolution duration and transferred instruction size;
+- record task success and a manual usefulness rating for skills;
+- detect unused, duplicate, and conflicting skills;
+- compare results with and without a chain without storing sensitive user
+  requests by default.
 
-Критерий готовности: пользователь может понять, почему агент получил скилл и
-помог ли этот скилл результату.
+Definition of done: a user can understand why an agent received a skill and
+whether that skill improved the result.
 
-### Этап 8. Провайдер-независимый runtime
+### Stage 8. Provider-neutral runtime
 
-- единый контракт адаптера агента поверх MCP;
-- Codex и Cursor как первые реализации;
-- Claude, Copilot и локальные модели как независимые адаптеры;
-- проверка capabilities перед выдачей write-инструментов;
-- удалённый runtime только после появления аутентификации, шифрования и
-  явного управления сроком сессии.
+- define one agent-adapter contract over MCP;
+- provide Codex and Cursor as the first implementations;
+- add Claude, Copilot, and local models as independent adapters;
+- check capabilities before exposing write tools;
+- enable remote runtimes only after authentication, encryption, and explicit
+  session-lifetime controls are available.
 
-Критерий готовности: добавление нового AI-клиента не требует менять формат
-агентов, скиллов, проектов или графа.
+Definition of done: adding a new AI client does not require changes to the
+agent, skill, project, or graph formats.
